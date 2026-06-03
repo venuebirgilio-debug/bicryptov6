@@ -390,6 +390,13 @@ async function run() {
   // entirely on exchange_market below.
   await q("deactivate all ETH-quoted exchange_market rows (not on KuCoin)",
     "UPDATE exchange_market SET status = 0 WHERE pair = 'ETH'");
+  // KuCoin does not carry BTC-quoted pairs like SOL/BTC or ETH/BTC via its
+  // public API. The processCurrenciesPrices CRON calls fetchTickers with the
+  // full symbol list and crashes hard on the first missing symbol, blocking ALL
+  // price updates. The cron only ever uses /USDT pairs for the DB update anyway
+  // (see currency.js line ~277), so BTC-quoted rows serve no purpose here.
+  await q("deactivate all BTC-quoted exchange_market rows (not on KuCoin public API)",
+    "UPDATE exchange_market SET status = 0 WHERE pair = 'BTC'");
   // KuCoin renamed MATIC to POL — MATIC/USDT no longer exists on KuCoin.
   // processCurrenciesPrices crashes on the first missing symbol and blocks
   // ALL price updates. Deactivate MATIC in both tables.
