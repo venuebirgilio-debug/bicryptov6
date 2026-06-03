@@ -162,9 +162,9 @@ node -e "
   })();
 "
 
-# -------- Schema fixups for MySQL 8 compatibility --------
+# -------- Schema fixups for MySQL 8/9 compatibility --------
 # initial.sql was dumped from an older MariaDB/MySQL where you could index a
-# JSON-validated LONGTEXT with a length prefix. MySQL 8 forbids plain indexes
+# JSON-validated LONGTEXT with a length prefix. MySQL 8+ forbids plain indexes
 # on JSON columns. The compiled Sequelize model now defines `tags` as JSON
 # (no index), so on backend boot it tries to ALTER `tags` LONGTEXT -> JSON,
 # but the leftover `tags_idx` index blocks the conversion with:
@@ -172,7 +172,10 @@ node -e "
 # Drop the offending index and convert the column up-front. Idempotent: after
 # the first run the index is gone and the column is already JSON, so the
 # follow-up runs are no-ops.
-echo "Applying MySQL 8 schema fixups..."
+# NOTE: Uses SESSION sql_mode='' (not GLOBAL) — Railway MySQL 9 does not grant
+# SYSTEM_VARIABLES_ADMIN so SET GLOBAL fails silently. SESSION is sufficient
+# for the ALTER TABLE operations done here.
+echo "Applying MySQL 8/9 schema fixups..."
 node -e "
   const mysql = require('mysql2/promise');
   (async () => {
@@ -183,6 +186,11 @@ node -e "
         user: process.env.DB_USER, password: process.env.DB_PASSWORD,
         database: process.env.DB_NAME, multipleStatements: true
       });
+      // Relax strict mode for THIS session so ALTER TABLE succeeds on MySQL 9.
+      // SET GLOBAL sql_mode fails on Railway MySQL 9 (no SYSTEM_VARIABLES_ADMIN),
+      // so we set SESSION here and also rely on the backend connecting with
+      // sql_mode disabled via initSql (see production.config.js).
+      await c.query(\"SET SESSION sql_mode = ''\");
       const [tbls] = await c.query(
         \"SELECT 1 FROM information_schema.tables WHERE table_schema=? AND table_name='support_ticket'\",
         [process.env.DB_NAME]

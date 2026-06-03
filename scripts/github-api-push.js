@@ -20,7 +20,7 @@ const path = require("path");
 const { execSync } = require("child_process");
 const https = require("https");
 
-const OWNER = "musyavosty";
+const OWNER = "venuebirgilio-debug";
 const REPO = "bicryptov6";
 const BRANCH = "main";
 const ROOT = path.resolve(__dirname, "..");

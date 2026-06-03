@@ -141,6 +141,17 @@ Surgical edits to compiled JavaScript. Every new edit must be documented here.
 | `api/(ext)/ecosystem/utils/scylla/client.js` | 47–48 | `MAX_RETRIES: 5→20`, `INITIAL_DELAY: 2000→15000` | 2026-05-29 | App gave up after ~64s; Cassandra takes 60–90s to start |
 | `utils/exchange.js` | 141–152 | Public mode fetches `proxyUrl` from DB before creating ccxt instance | 2026-05-29 | Public mode ignored the `proxyUrl` DB field — admin proxy had no effect without API keys |
 
+**Boot script patches (railway-start.sh):**
+
+| Change | Date | Why |
+|--------|------|-----|
+| Schema fixup: added `SET SESSION sql_mode = ''` before ALTER TABLE operations | 2026-06-03 | Railway MySQL 9.4 does not grant `SYSTEM_VARIABLES_ADMIN` so `SET GLOBAL sql_mode = ''` fails silently — fixup ran in strict mode and couldn't convert `tags` LONGTEXT→JSON, causing backend crash-loop |
+| `scripts/github-api-push.js`: OWNER changed from `musyavosty` to `venuebirgilio-debug` | 2026-06-03 | Repo was moved to venuebirgilio-debug org |
+
+**Live DB fix applied 2026-06-03** (one-time, won't be needed again now that boot script is fixed):
+- `ALTER TABLE support_ticket DROP INDEX tags_idx` — dropped leftover index
+- `ALTER TABLE support_ticket MODIFY COLUMN tags JSON NULL` — converted LONGTEXT→JSON
+
 ---
 
 ## Deposit paths — how they actually work
