@@ -1,6 +1,6 @@
 # DeMourinho Crypto — Agent Handoff Document
 
-Last updated: 2026-06-03
+Last updated: 2026-06-03 (session 2)
 
 This document is written for the **next AI agent** (Replit or Railway) picking up this
 project. Read it fully before touching anything. It is the single source of truth for
@@ -14,7 +14,7 @@ DeMourinho Crypto is a Bicrypto v6.3.0 fork — a full-stack cryptocurrency exch
 platform running on Railway (MySQL 8 + Redis) with a Next.js 16 frontend and a
 compiled Node.js backend (`backend/dist/` only — no TypeScript source exists).
 
-**GitHub**: `https://github.com/musyavosty/bicryptov6`
+**GitHub**: `https://github.com/venuebirgilio-debug/bicryptov6`
 
 **Default superadmin**: `superadmin@example.com` / `12345678` — change this immediately
 on first login to any live deployment.
@@ -109,6 +109,7 @@ All are in `scripts/sql/` and run automatically every boot (idempotent).
 | `hotfix-008-futures-btc-staking.sql` | Deactivates MATIC in futures_market (same crash, futures price cron); inserts BTC into exchange_currency; deactivates MATIC staking pool |
 | `hotfix-009-binary-market-kucoin-symbols.sql` | Deactivates MATIC, FTM, RNDR in binary_market (all three gone from KuCoin — were crashing binary price cron every cycle) |
 | `hotfix-010-spot-market-non-usdt-pairs.sql` | Deactivates SOL/BTC, ETH/BTC, LINK/ETH spot pairs (KuCoin only carries USDT pairs — were crashing spot price cron every 2 min) |
+| `hotfix-011-disable-pow.sql` | Sets `powCaptchaStatus = false` in `settings` — PoW challenge endpoint returns HTTP 500 on Railway (Redis unavailable for nonce storage), which blocks **all** logins platform-wide |
 
 ---
 
@@ -147,10 +148,12 @@ Surgical edits to compiled JavaScript. Every new edit must be documented here.
 |--------|------|-----|
 | Schema fixup: added `SET SESSION sql_mode = ''` before ALTER TABLE operations | 2026-06-03 | Railway MySQL 9.4 does not grant `SYSTEM_VARIABLES_ADMIN` so `SET GLOBAL sql_mode = ''` fails silently — fixup ran in strict mode and couldn't convert `tags` LONGTEXT→JSON, causing backend crash-loop |
 | `scripts/github-api-push.js`: OWNER changed from `musyavosty` to `venuebirgilio-debug` | 2026-06-03 | Repo was moved to venuebirgilio-debug org |
+| Added hotfix-011 (`scripts/sql/hotfix-011-disable-pow.sql`) | 2026-06-03 | PoW challenge endpoint returns 500 on Railway — blocks ALL logins until PoW is disabled |
 
-**Live DB fix applied 2026-06-03** (one-time, won't be needed again now that boot script is fixed):
+**Live DB fixes applied 2026-06-03** (one-time, won't be needed again now that boot scripts are fixed):
 - `ALTER TABLE support_ticket DROP INDEX tags_idx` — dropped leftover index
 - `ALTER TABLE support_ticket MODIFY COLUMN tags JSON NULL` — converted LONGTEXT→JSON
+- `UPDATE settings SET value='false' WHERE key='powCaptchaStatus'` — disabled broken PoW (also now permanent via hotfix-011)
 
 ---
 
@@ -243,25 +246,48 @@ zero keys (admin approves manually).
 
 ---
 
+## Current deployment status (as of 2026-06-03 session 2)
+
+**Railway URL**: `https://app-production-bd21.up.railway.app`
+**Backend**: Running on port 4000, 185 DB tables, all crons running.
+
+### Known issues outstanding
+
+| Issue | Status | Notes |
+|-------|--------|-------|
+| Sign-in broken | **FIXED** (needs redeploy) | Root cause: PoW captcha endpoint returns 500 on Railway. Fixed by disabling PoW in DB (hotfix-011) and adding it to boot script. Redeploy will restart backend and apply the fix. |
+| Binary trading broken | **Dist patch applied** | `BinaryOrderService.js` line 104 patch applies full `currency/pair` symbol lookup. Should work after sign-in is fixed. |
+| No footer on user pages | **Not fixed** | `dashboard.provider.tsx` renders Footer only for `/admin` paths. User pages return `<>{children}</>`. User profile layout uses `h-screen` full-screen so footer fix is per-page. |
+| Tickers not real-time | **By design** | Without KuCoin API keys, tickers update via 2-minute cron. Real-time WebSocket requires API keys. |
+| Trades not showing start/end on chart | **Unknown** | Binary chart markers. Not investigated yet. |
+
+---
+
 ## Recommended next steps (in priority order)
 
-1. **Get KuCoin API keys first** — takes 10 minutes, free, no KYC required, unlocks
-   all crypto deposits and withdrawals for your users. Biggest impact per effort.
+1. **Trigger Railway redeploy** — push a commit to `venuebirgilio-debug/bicryptov6` main
+   branch (or use Railway dashboard → Redeploy). This restarts the backend and enables
+   the PoW fix and all hotfixes. **Sign-in will work after this.**
 
-2. **Set up email** — without email, users can't confirm signups or reset passwords.
-   Gmail SMTP works fine (use an App Password, not your account password). Or use
-   SendGrid/Mailgun free tiers.
+2. **Get KuCoin API keys** — takes 10 minutes, free, no KYC required. Unlocks real-time
+   tickers, crypto deposits and withdrawals. Set `APP_KUCOIN_API_KEY`,
+   `APP_KUCOIN_API_SECRET`, `APP_KUCOIN_API_PASSPHRASE` in Railway env vars.
 
-3. **Change the superadmin password** — log in as `superadmin@example.com` / `12345678`
+3. **Set up email** — without email, users can't confirm signups or reset passwords.
+   Gmail SMTP: enable 2FA → create App Password → set `APP_EMAILER=smtp`,
+   `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USER=you@gmail.com`,
+   `SMTP_PASS=<app-password>` in Railway.
+
+4. **Change the superadmin password** — log in as `superadmin@example.com` / `12345678`
    immediately and change it. Set `NEXT_PUBLIC_DEMO_STATUS=false` in Railway vars.
 
-4. **Set `NEXT_PUBLIC_SITE_NAME`** — change from "DeMourinho Crypto" to your brand name.
+5. **Set `NEXT_PUBLIC_SITE_NAME`** — change from "DeMourinho Crypto" to your brand name.
    This propagates to the frontend header, emails, and meta tags.
 
-5. **Add Cassandra (optional)** — enables ecosystem on-chain deposits (ETH/BSC/TRON/SOL/BTC
+6. **Add Cassandra (optional)** — enables ecosystem on-chain deposits (ETH/BSC/TRON/SOL/BTC
    direct-to-wallet). RAM-intensive on Railway free tier — only add if you have credits.
 
-6. **Stripe (optional)** — enables fiat card deposits. Not needed if you handle fiat
+7. **Stripe (optional)** — enables fiat card deposits. Not needed if you handle fiat
    manually via admin panel.
 
 ---

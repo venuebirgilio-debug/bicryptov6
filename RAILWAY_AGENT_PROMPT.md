@@ -8,7 +8,7 @@ Copy everything below this line and give it to a Railway-focused AI agent.
 
 You are deploying **DeMourinho Crypto**, a full-stack cryptocurrency exchange platform
 (Bicrypto v6.3.0 fork), on Railway. The codebase is on GitHub at
-`https://github.com/musyavosty/bicryptov6`.
+`https://github.com/venuebirgilio-debug/bicryptov6`.
 
 Your job is Railway-side only: create services, connect plugins, set environment
 variables, monitor deploys, and verify the platform is working. Do NOT edit code —
@@ -46,7 +46,7 @@ So you know what is and isn't your job:
 
 1. Go to [railway.app](https://railway.app) → **New Project**
 2. Select **Deploy from GitHub repo**
-3. Connect to: `https://github.com/musyavosty/bicryptov6`
+3. Connect to: `https://github.com/venuebirgilio-debug/bicryptov6`
 4. Railway auto-detects `railway.json` and `nixpacks.toml` — accept them as-is
 
 ---
@@ -284,7 +284,7 @@ in hotfixes 007–010. If a new one appears:
 ### "License not activated" when enabling ecosystem blockchains
 
 This is already patched in the codebase. If you see it, the repo may be out of date.
-Ensure you're deploying from the latest commit on `musyavosty/bicryptov6`.
+Ensure you're deploying from the latest commit on `venuebirgilio-debug/bicryptov6`.
 
 ### Ecosystem deposits not working
 
@@ -358,7 +358,7 @@ Only add Cassandra if you have Railway credits to spare.
 
 ## Summary: minimum steps for a working deployment
 
-1. Create Railway project → deploy from `musyavosty/bicryptov6`
+1. Create Railway project → deploy from `venuebirgilio-debug/bicryptov6`
 2. Add MySQL plugin → add Redis plugin → verify both are referenced by app service
 3. Wait 10–15 minutes for first deploy (watch logs)
 4. Open Railway URL → confirm homepage loads with live prices

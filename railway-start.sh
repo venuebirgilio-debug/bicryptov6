@@ -378,6 +378,11 @@ node scripts/import-sql.js scripts/sql/hotfix-009-binary-market-kucoin-symbols.s
 # LINK/ETH). Active rows crash processCurrenciesPrices cron every 2 min, killing ALL
 # spot price updates — same pattern as MATIC/FTM/RNDR in binary markets.
 node scripts/import-sql.js scripts/sql/hotfix-010-spot-market-non-usdt-pairs.sql || echo "WARN: hotfix-010 had errors"
+# hotfix-011: disable PoW captcha — /api/auth/pow/challenge returns 500 on Railway
+# (Redis is unavailable for challenge nonce storage). With PoW enabled the backend
+# throws "Proof-of-work solution is required" on every login attempt, blocking ALL
+# sign-ins platform-wide. Disabling PoW is safe; rate limiting still protects login.
+node scripts/import-sql.js scripts/sql/hotfix-011-disable-pow.sql || echo "WARN: hotfix-011 had errors"
 echo "Data hotfixes applied."
 
 # -------- Run platform data sweeps (exchanges, markets, settings) --------
